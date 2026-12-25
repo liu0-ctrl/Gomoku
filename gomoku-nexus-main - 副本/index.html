@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>五子棋 · 国风对弈</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="ui">
+    <div id="stage" class="stage">
+      <!-- 封面 -->
+      <div id="cover" class="screen">
+        <div class="calligraphy-layer" aria-hidden="true">
+          <span>千古风流一局棋</span>
+          <span>弈道无形藏天地</span>
+          <span>落子无悔定乾坤</span>
+          <span>青山不语听棋声</span>
+          <span>墨韵半生逢知己</span>
+          <span>闲敲棋子落灯花</span>
+          <span>一枰黑白论春秋</span>
+          <span>清风两袖伴棋枰</span>
+        </div>
+
+        <svg class="landscape-svg" viewBox="0 0 480 900" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="lcFar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#b8d4c3" stop-opacity="0.55"/><stop offset="1" stop-color="#8fb8a3" stop-opacity="0.12"/>
+            </linearGradient>
+            <linearGradient id="lcMid" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#8fbaa1" stop-opacity="0.62"/><stop offset="1" stop-color="#5f9b83" stop-opacity="0.28"/>
+            </linearGradient>
+            <linearGradient id="lcNear" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#6ba58b" stop-opacity="0.72"/><stop offset="1" stop-color="#3f7d69" stop-opacity="0.58"/>
+            </linearGradient>
+            <linearGradient id="lcMist" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f2ecda" stop-opacity="0"/><stop offset="0.5" stop-color="#eef0dc" stop-opacity="0.45"/><stop offset="1" stop-color="#eef0dc" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- 流动山层：每层同一条波浪画两遍（周期 480），CSS 平移 -480 实现无缝流动 -->
+          <g class="lc-bob lc-bob-1"><g class="lc-flow lc-flow-1">
+            <path d="M0 618 q60 -38 120 0 t120 0 t120 0 t120 0 V900 H0 Z" fill="url(#lcFar)"/>
+            <path transform="translate(480 0)" d="M0 618 q60 -38 120 0 t120 0 t120 0 t120 0 V900 H0 Z" fill="url(#lcFar)"/>
+          </g></g>
+          <g class="lc-bob lc-bob-2"><g class="lc-flow lc-flow-2">
+            <path d="M0 700 q60 -46 120 0 t120 0 t120 0 t120 0 V900 H0 Z" fill="url(#lcMid)"/>
+            <path transform="translate(480 0)" d="M0 700 q60 -46 120 0 t120 0 t120 0 t120 0 V900 H0 Z" fill="url(#lcMid)"/>
+          </g></g>
+          <rect x="0" y="585" width="480" height="190" fill="url(#lcMist)"/>
+          <g class="lc-bob lc-bob-3"><g class="lc-flow lc-flow-3">
+            <path d="M0 780 q60 -56 120 0 t120 0 t120 0 t120 0 V900 H0 Z" fill="url(#lcNear)"/>
+            <path transform="translate(480 0)" d="M0 780 q60 -56 120 0 t120 0 t120 0 t120 0 V900 H0 Z" fill="url(#lcNear)"/>
+          </g></g>
+          <g class="lc-bob lc-bob-4"><g class="lc-flow lc-flow-4">
+            <path d="M0 852 q60 -40 120 0 t120 0 t120 0 t120 0 V900 H0 Z" fill="rgba(58,124,102,0.36)"/>
+            <path transform="translate(480 0)" d="M0 852 q60 -40 120 0 t120 0 t120 0 t120 0 V900 H0 Z" fill="rgba(58,124,102,0.36)"/>
+          </g></g>
+          <g fill="none" stroke="#6c8b79" stroke-width="1.6" stroke-linecap="round" opacity="0.55">
+            <path d="M28 690 q9 -8 18 0 q9 -8 18 0"/><path d="M360 645 q8 -7 16 0 q8 -7 16 0"/>
+            <path d="M420 700 q7 -6 14 0 q7 -6 14 0"/>
+          </g>
+          <g stroke="#5e8a72" stroke-width="2" fill="none" opacity="0.5" stroke-linecap="round">
+            <path d="M455 880 Q450 830 460 780"/><path d="M460 820 Q435 805 420 812"/><path d="M458 845 Q482 828 495 832"/>
+            <path d="M22 900 Q28 860 20 825"/><path d="M24 860 Q46 845 60 852"/>
+          </g>
+        </svg>
+
+        <div class="top-bar">
+          <div class="profile" id="btnProfile">
+            <div id="playerAvatar" class="avatar-host"></div>
+            <div class="profile-meta">
+              <div class="profile-name-row">
+                <span id="playerName" class="player-name">Vitality</span>
+                <span class="edit-mark">✎</span>
+              </div>
+              <div class="profile-sub-row">
+                <span id="playerLevel" class="level-badge">小学初级</span>
+                <span class="exp-track"><i id="levelFill"></i></span>
+                <span id="rankPoints" class="rank-pts">0分</span>
+              </div>
+            </div>
+          </div>
+          <div class="top-right">
+            <div class="wallet">
+              <span class="coin-wrap"><span id="playerCoins">8888</span></span>
+              <span class="gem-wrap"><span id="playerGems">30</span></span>
+            </div>
+            <button id="btnSettings" class="gear-btn" title="设置">⚙</button>
+          </div>
+        </div>
+
+        <div class="cover-main">
+        <div class="menu-buttons">
+          <div class="season-tag"><span class="season-s">S5</span><span class="season-w">赛季</span></div>
+          <button id="btnPvp" class="wood-btn big">
+            <span class="wood-icon wood-icon-board" aria-hidden="true">
+              <svg viewBox="0 0 64 64">
+                <defs><linearGradient id="ibBoard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5d9a8"/><stop offset="1" stop-color="#c99050"/></linearGradient></defs>
+                <path d="M7 21 L32 10 L57 21 L32 33 Z" fill="url(#ibBoard)" stroke="#7a4a20" stroke-width="1.6"/>
+                <path d="M7 21 L32 33 L32 47 L7 35 Z" fill="#c68b4c" stroke="#7a4a20" stroke-width="1.6"/>
+                <path d="M57 21 L32 33 L32 47 L57 35 Z" fill="#dfaa69" stroke="#7a4a20" stroke-width="1.6"/>
+                <path d="M16 20 L45 20 M12 26 L41 26 M23 15 L23 40 M33 13 L33 38 M43 16 L43 41" stroke="#966331" stroke-width="0.9" opacity="0.7"/>
+                <ellipse cx="23" cy="22" rx="4.6" ry="3.1" fill="#272320"/><ellipse cx="40" cy="23" rx="4.6" ry="3.1" fill="#fffdf4" stroke="#a99578" stroke-width="0.8"/>
+                <ellipse cx="32" cy="31" rx="4.6" ry="3.1" fill="#fffdf4" stroke="#a99578" stroke-width="0.8"/>
+                <circle cx="22" cy="21" r="1.1" fill="#8f8b86"/><circle cx="39" cy="22" r="1.1" fill="#ffffff"/>
+              </svg>
+              <svg class="ic-blossom" viewBox="0 0 64 64" aria-hidden="true">
+                <rect x="8.5" y="8.5" width="47" height="47" rx="10" fill="none" stroke="currentColor" stroke-width="2.2"/>
+                <path d="M24.2 8.5v47M39.8 8.5v47M8.5 24.2h47M8.5 39.8h47" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".72"/>
+                <circle cx="24.2" cy="24.2" r="5.2" fill="#3a2a2e"/>
+                <circle cx="39.8" cy="39.8" r="5.2" fill="#fffaf3" stroke="#c9a063" stroke-width="1.5"/>
+                <circle cx="39.8" cy="24.2" r="5.2" fill="#fffaf3" stroke="#c9a063" stroke-width="1.5"/>
+              </svg>
+            </span>
+            <span class="wood-label">玩家对战</span>
+          </button>
+
+          <button id="btnVsAi" class="wood-btn big">
+            <span class="wood-icon wood-icon-vs" aria-hidden="true">VS</span>
+            <span class="wood-label">人机对战</span>
+          </button>
+        </div>
+
+        <div class="quick-grid">
+          <button class="mini-plaque" data-shop="board"><span class="mp-mark">枰</span><b>棋盘</b></button>
+          <button class="mini-plaque" data-shop="stone"><span class="mp-mark">子</span><b>棋子</b></button>
+          <button class="mini-plaque" data-shop="frame"><span class="mp-mark">框</span><b>头像框</b></button>
+          <button class="mini-plaque" data-shop="drop"><span class="mp-mark">墨</span><b>落子</b></button>
+        </div>
+        </div>
+
+        <div class="side-links left">
+          <button id="btnShopSide" class="round-link plain"><span class="rl-line-icon"><svg viewBox="0 0 32 32"><path d="M5 12 L27 12 L24 8 L8 8 Z M7 12 L7 26 L25 26 L25 12 M12 26 L12 18 L20 18 L20 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><b>商店</b></button>
+          <button id="btnSkin" class="round-link plain"><span class="rl-line-icon"><svg viewBox="0 0 32 32"><path d="M16 4 L7 17 L12 17 L5 26 L27 26 L20 17 L25 17 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13 26 L13 29 L19 29 L19 26" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><b>换肤</b></button>
+          <button id="btnRule" class="round-link plain"><span class="rl-line-icon"><svg viewBox="0 0 32 32"><path d="M8 5 H24 V27 L20 24 L16 27 L12 24 L8 27 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 11 H20 M12 15 H20 M12 19 H17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><b>玩法</b></button>
+        </div>
+        <div class="side-links right">
+          <button id="btnLevel" class="round-link rich" title="段位">
+            <span class="rl-icon">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <defs>
+                  <linearGradient id="rkGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="0.5" stop-color="#f4b93c"/><stop offset="1" stop-color="#b26e14"/></linearGradient>
+                  <linearGradient id="rkRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8566"/><stop offset="1" stop-color="#a8241a"/></linearGradient>
+                </defs>
+                <path d="M13 3 L22 21 L15 24 L6 7 Z" fill="url(#rkRed)" stroke="#6d1710" stroke-width="1"/>
+                <path d="M35 3 L26 21 L33 24 L42 7 Z" fill="url(#rkRed)" stroke="#6d1710" stroke-width="1"/>
+                <circle cx="24" cy="30" r="14.5" fill="url(#rkGold)" stroke="#7d430f" stroke-width="1.6"/>
+                <circle cx="24" cy="30" r="10.4" fill="none" stroke="#fff6c8" stroke-width="1.3" opacity="0.85"/>
+                <path d="M24 20.4 L26.7 26.6 L33.4 27.2 L28.3 31.6 L29.9 38.2 L24 34.8 L18.1 38.2 L19.7 31.6 L14.6 27.2 L21.3 26.6 Z" fill="#fffbe0" stroke="#a8651a" stroke-width="0.9" stroke-linejoin="round"/>
+              </svg>
+            </span><b>段位</b>
+          </button>
+          <button id="btnPraise" class="round-link rich" title="打字领金元宝">
+            <span class="rl-icon">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <defs>
+                  <linearGradient id="prPaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e2"/><stop offset="1" stop-color="#e9d29c"/></linearGradient>
+                  <linearGradient id="prHandle" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd978"/><stop offset="1" stop-color="#9c5a16"/></linearGradient>
+                </defs>
+                <rect x="6" y="11" width="32" height="26" rx="3" fill="url(#prPaper)" stroke="#7d4f1f" stroke-width="1.3"/>
+                <rect x="4" y="8" width="36" height="6" rx="3" fill="#d8432b" stroke="#7a1c12" stroke-width="1"/>
+                <rect x="4" y="34" width="36" height="6" rx="3" fill="#d8432b" stroke="#7a1c12" stroke-width="1"/>
+                <path d="M11 19 H27 M11 24 H24 M11 29 H19" stroke="#3b2a1a" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M41 4 L45 8 L31 25 L27 21 Z" fill="url(#prHandle)" stroke="#633810" stroke-width="1" stroke-linejoin="round"/>
+                <path d="M27 21 L31 25 L24.5 32.5 Q20.5 30.5 21.5 26.5 Z" fill="#22190f"/>
+              </svg>
+            </span><b>打字</b>
+          </button>
+          <button id="btnMuteCover" class="round-link rich" title="选歌">
+            <span class="rl-icon">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <defs>
+                  <linearGradient id="svGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#c47c18"/></linearGradient>
+                  <linearGradient id="svRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8566"/><stop offset="1" stop-color="#a8241a"/></linearGradient>
+                </defs>
+                <rect x="6" y="18" width="12" height="13" rx="3.5" fill="url(#svRed)" stroke="#6d1710" stroke-width="1.2"/>
+                <path d="M17 18 L29 9 L29 40 L17 31 Z" fill="url(#svGold)" stroke="#7d430f" stroke-width="1.3" stroke-linejoin="round"/>
+                <path d="M33 17 Q37.5 24.5 33 32" fill="none" stroke="#9fe8ff" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M37.5 12 Q45 24.5 37.5 37" fill="none" stroke="#58c6f6" stroke-width="2.6" stroke-linecap="round"/>
+              </svg>
+            </span><b>选歌</b>
+          </button>
+        </div>
+
+        <div id="skinPanel" class="config hidden">
+          <div class="config-head">界面换肤</div>
+          <div id="skinCards" class="skin-cards"></div>
+          <div class="config-actions">
+            <button id="btnSkinClose" class="wood-btn small">完成</button>
+          </div>
+        </div>
+
+        <div class="xmas-decor" aria-hidden="true">
+          <svg viewBox="0 0 180 230" class="xmas-tree-svg">
+            <defs>
+              <linearGradient id="treeG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#2f7d4f"/><stop offset="1" stop-color="#174a2e"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="90" cy="216" rx="62" ry="10" fill="rgba(255,255,255,0.5)"/>
+            <rect x="80" y="190" width="20" height="26" rx="3" fill="#7d4b28" stroke="#4d2b14" stroke-width="1.5"/>
+            <path d="M90 12 L55 74 L125 74 Z" fill="url(#treeG)" stroke="#103622" stroke-width="1.5"/>
+            <path d="M90 48 L42 124 L138 124 Z" fill="url(#treeG)" stroke="#103622" stroke-width="1.5"/>
+            <path d="M90 88 L28 176 L152 176 Z" fill="url(#treeG)" stroke="#103622" stroke-width="1.5"/>
+            <path d="M90 12 L90 176" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+            <g class="xmas-lights">
+              <circle cx="76" cy="58" r="4" fill="#ff5a4e"/><circle cx="104" cy="66" r="4" fill="#ffd24d"/>
+              <circle cx="63" cy="106" r="4" fill="#57c8ff"/><circle cx="94" cy="114" r="4" fill="#ff5a4e"/>
+              <circle cx="119" cy="108" r="4" fill="#ffd24d"/><circle cx="48" cy="158" r="4" fill="#ffd24d"/>
+              <circle cx="80" cy="150" r="4" fill="#57c8ff"/><circle cx="112" cy="162" r="4" fill="#ff5a4e"/>
+              <circle cx="137" cy="156" r="4" fill="#8be28b"/>
+            </g>
+            <path d="M90 4 L94 15 L106 15 L96 22 L100 33 L90 26 L80 33 L84 22 L74 15 L86 15 Z" fill="#ffd85e" stroke="#c98e16" stroke-width="1.2"/>
+            <g>
+              <rect x="48" y="180" width="22" height="19" rx="2" fill="#c93838" stroke="#7e1b1b" stroke-width="1.2"/>
+              <path d="M48 186 H70 M58 180 V199" stroke="#ffd85e" stroke-width="2.5"/>
+              <rect x="112" y="182" width="20" height="17" rx="2" fill="#2e78b8" stroke="#174a78" stroke-width="1.2"/>
+              <path d="M112 188 H132 M122 182 V199" stroke="#ffe9a8" stroke-width="2.5"/>
+            </g>
+          </svg>
+          <div class="xmas-caption">Merry Christmas · 圣诞树皮肤</div>
+        </div>
+
+        <div id="aiConfig" class="config hidden">
+          <div class="config-head">人机对战</div>
+          <div class="config-row">
+            <span class="config-label">难度</span>
+            <div class="seg" id="segDifficulty">
+              <button data-value="easy" class="active">简单</button>
+              <button data-value="normal">普通</button>
+              <button data-value="hard">困难</button>
+              <button data-value="nightmare">噩梦</button>
+              <button data-value="supergod">超神</button>
+            </div>
+          </div>
+          <div class="config-row">
+            <span class="config-label">先后手</span>
+            <div class="seg" id="segSide">
+              <button data-value="0" class="active">我先手 · 黑</button>
+              <button data-value="1">AI 先手 · 黑</button>
+            </div>
+          </div>
+          <div class="config-actions">
+            <button id="btnAiStart" class="wood-btn small primary">开始对局</button>
+            <button id="btnAiBack" class="wood-btn small">返回</button>
+          </div>
+        </div>
+
+        <div id="settingsPanel" class="config hidden">
+          <div class="config-head">设置</div>
+          <div class="config-row">
+            <span class="config-label">自动换景</span>
+            <div class="seg" id="segAuto">
+              <button data-value="0" class="active">关</button>
+              <button data-value="1">开</button>
+            </div>
+          </div>
+          <div class="config-row">
+            <span class="config-label">切换间隔</span>
+            <input id="sliderInterval" type="range" min="8" max="120" step="2" value="30">
+            <span id="intervalVal" class="range-val">30 秒</span>
+          </div>
+          <div class="config-row">
+            <span class="config-label">动画时长</span>
+            <input id="sliderDuration" type="range" min="0.5" max="2.5" step="0.1" value="1.2">
+            <span id="durationVal" class="range-val">1.2 秒</span>
+          </div>
+          <div class="config-actions">
+            <button id="btnSettingsClose" class="wood-btn small">完成</button>
+          </div>
+        </div>
+
+        <div id="infoPanel" class="config hidden">
+          <div class="config-head" id="infoTitle">段位</div>
+          <div id="infoBody" class="info-body"></div>
+          <div class="config-actions">
+            <button id="btnInfoClose" class="wood-btn small">知道了</button>
+          </div>
+        </div>
+
+        <!-- 打字领金元宝 -->
+        <div id="praisePanel" class="config hidden">
+          <div class="config-head">打字领金元宝</div>
+          <div class="praise-body">
+            <div class="praise-hint">照着下面这句话<b>完整输入</b>一遍，立得 <b class="praise-gold">5000 金元宝</b></div>
+            <div id="praiseTarget" class="praise-target" aria-label="需要输入的句子"></div>
+            <input id="praiseInput" class="praise-input" type="text" inputmode="text"
+                   autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+                   maxlength="40" placeholder="在这里把上面那句话打出来">
+            <div id="praiseMsg" class="praise-msg"></div>
+            <div id="praiseCount" class="praise-count"></div>
+          </div>
+          <div class="config-actions">
+            <button id="btnPraiseSubmit" class="wood-btn small primary">提交领金</button>
+            <button id="btnPraiseClose" class="wood-btn small">关闭</button>
+          </div>
+        </div>
+
+        <div class="cover-footer">刘家升正版授权</div>
+      </div>
+
+      <!-- 背景音乐选歌 -->
+      <div id="bgmPanel" class="config hidden">
+        <div class="config-head">选歌</div>
+        <div id="bgmList" class="bgm-list"></div>
+        <div class="config-actions">
+          <button id="btnBgmClose" class="wood-btn small">关闭</button>
+        </div>
+      </div>
+
+      <!-- 商店 / 装扮 -->
+      <div id="shopPanel" class="screen hidden">
+        <div class="shop-frame">
+          <div class="shop-top">
+            <div class="shop-lantern" aria-hidden="true"></div>
+            <div class="shop-plaque">商店</div>
+            <button id="btnShopClose" class="shop-close" title="关闭">×</button>
+          </div>
+          <div class="shop-wallet">
+            <div id="shopAvatar" class="avatar-host small"></div>
+            <div class="shop-wallet-info">
+              <div class="shop-wallet-name"><span id="shopName">Vitality</span> <span id="shopLevel" class="level-badge">小学初级 · 0分</span></div>
+              <div class="shop-wallet-nums">
+                <span class="coin-wrap"><span id="shopCoins">8888</span></span>
+                <span class="gem-wrap"><span id="shopGems">30</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="shop-body">
+            <div id="shopTabs" class="shop-tabs"></div>
+            <div class="shop-content">
+              <div id="shopCards" class="shop-cards"></div>
+              <div id="shopTip" class="shop-tip hidden">金币不足，完成对局可获得金币</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 个人信息 -->
+      <div id="profilePanel" class="screen hidden">
+        <div class="pf-frame">
+          <div class="pf-top">
+            <div class="pf-plaque">个人信息</div>
+            <button id="btnPfClose" class="pf-close" title="关闭">×</button>
+          </div>
+          <div class="pf-body">
+            <div class="pf-card">
+              <button id="pfAvatarBtn" class="pf-avatar" title="点击更换自定义头像">
+                <span id="pfAvatarArt" class="pf-avatar-art"></span>
+                <span class="pf-pencil">✎</span>
+              </button>
+              <div class="pf-meta">
+                <div class="pf-username" id="pfName">Vitality</div>
+                <div class="pf-sub">
+                  <span id="pfRank" class="level-badge">小学初级</span>
+                  <span class="pf-pts">积分：<b id="pfPoints">0</b></span>
+                </div>
+              </div>
+              <button id="btnPfHelp" class="pf-help" title="段位说明">?</button>
+            </div>
+
+            <div class="pf-stats">
+              <div class="pf-stats-title">对局信息</div>
+              <div class="pf-stats-row">
+                <div class="pf-stat"><span>胜</span><b id="pfWin">0</b></div>
+                <div class="pf-stat"><span>负</span><b id="pfLose">0</b></div>
+                <div class="pf-stat"><span>和</span><b id="pfDraw">0</b></div>
+                <div class="pf-stat"><span>胜率</span><b id="pfRate">0%</b></div>
+              </div>
+            </div>
+
+            <div class="pf-tabs">
+              <button class="pf-tab active" data-tab="avatar">头像</button>
+              <button class="pf-tab" data-tab="frame">头像框</button>
+            </div>
+
+            <div class="pf-content">
+              <div id="pfInfo" class="pf-info hidden"></div>
+              <div id="pfGrid" class="pf-grid"></div>
+              <div id="pfTip" class="pf-tip hidden"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 对局 HUD -->
+      <div id="hud" class="hidden">
+        <div class="hud-top">
+          <div class="hud-player">
+            <div id="hudAvatar" class="avatar-host tiny"></div>
+            <div class="hud-player-text">
+              <div id="hudName" class="hud-name">Vitality</div>
+              <div id="hudLevel" class="level-badge">小学初级 · 0分</div>
+            </div>
+          </div>
+          <div id="turnChip" class="turn-chip">黑方回合</div>
+          <div class="hud-actions">
+            <button id="btnMenu" class="small-wood">菜单</button>
+            <button id="btnRestart" class="small-wood">重开</button>
+          </div>
+        </div>
+        <div class="hud-bottom">
+          <div class="hud-bottom-right">
+            <button id="btnAuto" class="small-wood">自动:关</button>
+            <button id="btnMuteGame" class="small-wood">🔊</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 结算 -->
+      <div id="winOverlay" class="screen hidden">
+        <div class="win-panel">
+          <div class="win-emblem">🏆</div>
+          <h2 id="winTitle">黑方获胜</h2>
+          <div id="winMeta" class="win-meta"></div>
+          <div class="win-actions">
+            <button id="btnAgain" class="wood-btn small primary">再来一局</button>
+            <button id="btnBackWin" class="wood-btn small">返回菜单</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toasts" class="toasts"></div>
+  </div>
+
+  <script src="js/polyfill.js"></script>
+<script src="js/config.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/bgm.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/nightmare.js"></script>
+  <script src="js/supergod.js"></script>
+  <script src="js/inkfx.js"></script>
+  <script src="js/winfx.js"></script>
+  <script src="js/boardpaint.js"></script>
+  <script src="js/framepaint.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/shop.js"></script>
+  <script src="js/stonepaint.js"></script>
+  <script src="js/skin.js"></script>
+  <script src="js/aiworker-src.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/cover.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
